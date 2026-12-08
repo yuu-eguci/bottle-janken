@@ -1,51 +1,90 @@
-#!/usr/bin/env python
-# coding: utf-8
+#!/usr/bin/env python3
 
-from bottle import route, run, template, request
-from bottle import error, HTTPResponse, static_file
+import os
 import random
+from pathlib import Path
+
+from bottle import Bottle, request, response, run, static_file, template
+
+BASE_DIR = Path(__file__).resolve().parent
+# Bottle はこのリストの id でテンプレートをキャッシュするので、使い回します。
+TEMPLATE_LOOKUP = [BASE_DIR / 'views']
+
+# judge() の引数と戻り値の順です。
+HANDS = ('rock', 'scissors', 'paper')
+RESULT_NAMES = ('draw', 'lost', 'won')
+# 回数の欄からはみ出さない上限です。
+MAX_COUNT = 99999
+
+app = Bottle()
 
 
-@error(404)
-def error_404(error):
-    r = HTTPResponse(status=302)
-    r.set_header('Location', '/')
-    return r
+@app.hook('after_request')
+def add_security_headers():
+    response.set_header('X-Content-Type-Options', 'nosniff')
+    response.set_header('X-Frame-Options', 'DENY')
+    response.set_header('Referrer-Policy', 'no-referrer')
 
 
-@route('/static/:file_path')
+def judge(his, mine):
+    """あなたの手 his とコンピュータの手 mine から勝敗を返します。
+
+    手は 0: グー, 1: チョキ, 2: パー です。
+    勝敗は 0: あいこ, 1: 負け, 2: 勝ち です。
+    """
+    return (his - mine) % 3
+
+
+@app.error(404)
+def error_404(err):
+    """存在しないページはトップへ戻します。存在しない画像などはそのまま 404 です。"""
+    if request.path.startswith('/static/'):
+        return 'Not Found'
+    response.status = 302
+    response.set_header('Location', '/')
+    return ''
+
+
+@app.route('/static/<file_path>')
 def static(file_path):
-    return static_file(file_path, root='./static')
+    return static_file(file_path, root=BASE_DIR / 'static')
 
 
-@route('/')
-@route('/', method='POST')
+def form_int(name, valid):
+    """POST された name の値を int で返します。 valid を満たさないときは None です。"""
+    try:
+        value = int(request.forms.get(name))
+    except TypeError, ValueError:
+        return None
+    return value if valid(value) else None
+
+
+@app.route('/', method=['GET', 'POST'])
 def janken():
-    req = request.params.__dict__['dict']
     counter = {
-        'draw': int(request.forms.get('draw')) if ('draw' in req) else 0,
-        'lost': int(request.forms.get('lost')) if ('lost' in req) else 0,
-        'won': int(request.forms.get('won')) if ('won' in req) else 0,
+        name: form_int(name, lambda v: 0 <= v <= MAX_COUNT) or 0
+        for name in RESULT_NAMES
     }
-    hand = {
-        'mine': -1,
-        'his': int(request.forms.get('his')) if ('his' in req) else -1,
-    }
+    hand = {'mine': -1, 'his': -1}
     result = -1
 
-    if (hand['his'] != -1
-            and 0 <= int(hand['his']) <= 2):
-        hand['his'] = int(hand['his'])
-        hand['mine'] = random.randint(0, 2)
-        result = (hand['his'] - hand['mine'] + 3) % 3
-        if result in [0]:
-            counter['draw'] += 1
-        elif result in [1]:
-            counter['lost'] += 1
-        elif result in [2]:
-            counter['won'] += 1
+    his = form_int('his', lambda v: 0 <= v <= 2)
+    if his is not None:
+        hand = {'mine': random.randint(0, 2), 'his': his}
+        result = judge(his, hand['mine'])
+        name = RESULT_NAMES[result]
+        counter[name] = min(counter[name] + 1, MAX_COUNT)
 
-    return template('janken', counter=counter, hand=hand, result=result)
+    return template(
+        'janken',
+        template_lookup=TEMPLATE_LOOKUP,
+        hands=HANDS,
+        results=RESULT_NAMES,
+        counter=counter,
+        hand=hand,
+        result=result,
+    )
 
 
-run(host='0.0.0.0', port=8000, debug=True, reloader=True)
+if __name__ == '__main__':
+    run(app, host=os.environ.get('JANKEN_HOST', '127.0.0.1'), port=8000)

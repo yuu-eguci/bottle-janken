@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lint
+        run: |
+          docker compose run --rm --build dev ruff check .
+          docker compose run --rm dev ruff format --check .
+      - name: Test
+        run: docker compose run --rm dev pytest
+
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start app
+        run: docker compose up --build --detach --wait
+      - name: Smoke test
+        run: curl --fail --silent --show-error http://127.0.0.1:8000/ | grep 'J A N K E N'
+      - name: Stop app
+        if: always()
+        run: docker compose down

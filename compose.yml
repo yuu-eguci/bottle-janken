@@ -1,0 +1,16 @@
+services:
+  app:
+    build:
+      context: .
+      target: app
+    ports:
+      - "127.0.0.1:${JANKEN_PORT:-8000}:8000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  dev:
+    build:
+      context: .
+      target: dev
+    profiles: [dev]

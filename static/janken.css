@@ -1,28 +1,6 @@
 @charset "UTF-8";
 
 /********************
-構造わかりやすさのための色つけ。消してOK。
-********************/
-
-/*body {
-    border:1px solid black;
-    background:lime;
-}
-div.outer {
-    background:gray;
-}
-div.inner_header {
-    background:red;
-    border:1px solid black;
-}
-div.inner_body {
-    background:green;
-}
-div.inner_footer {
-    background:blue;
-}*/
-
-/********************
 大まかな構造。
 ********************/
 
@@ -60,10 +38,6 @@ div.box_row_left {
     float:left;
 }
 
-div.box_row_right {
-    float:right;
-}
-
 /********************
 個別の装飾。
 ********************/
@@ -75,7 +49,11 @@ div.button {
     text-align:center;
 }
 
-button.hand {
+img.hand, button.hand, button.hand img {
+    vertical-align:top;
+}
+
+img.hand, button.hand {
     width:50px;
     height:50px;
     padding:0;
@@ -99,9 +77,37 @@ span.won {
     font-size:140%;
 }
 
+a.reset {
+    font-size:80%;
+}
+
+.chosen {
+    background-color:orange;
+}
+
 div.shelf {
     margin:2px 10px;
     padding:0px 2px;
     text-align:center;
     height:60px;
+}
+
+/********************
+コンピュータの手と結果を「ぽん」と出す。
+********************/
+
+div.inner_body img.hand, span.draw, span.lost, span.won {
+    display:inline-block;
+    animation:pon 0.3s ease-out;
+}
+
+@keyframes pon {
+    from { transform:scale(0.3); }
+    to { transform:scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    div.inner_body img.hand, span.draw, span.lost, span.won {
+        animation:none;
+    }
 }

@@ -1,7 +1,10 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
     <head>
-        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel="stylesheet" type="text/css" href="/static/janken.css" media="all">
+        <link rel="icon" href="/static/00_rock.png">
         <title>BOTTLE SERVER</title>
     </head>
 
@@ -16,81 +19,39 @@
                 <div class="inner_body">
                     <div class="shelf">
                         % if hand['mine'] != -1:
-                        <button class="hand" style="background-color:orange;">
-                            <%
-                            hand_mine_name = ''
-                            if hand['mine'] == 0:
-                                hand_mine_name = '00_rock.png'
-                            elif hand['mine'] == 1:
-                                hand_mine_name = '01_scissors.png'
-                            elif hand['mine'] == 2:
-                                hand_mine_name = '02_paper.png'
-                            end
-                            %>
-                            <img src="/static/{{hand_mine_name}}">
-                        </button>
+                        % name = hands[hand['mine']]
+                        <img class="hand chosen" src="/static/0{{hand['mine']}}_{{name}}.png" alt="Computer: {{name}}">
                         % end
                     </div>
                     <div class="shelf">
                         % if result != -1:
-                            <%
-                            result_class = ''
-                            result_label = ''
-                            if result == 0:
-                                result_class = 'draw'
-                                result_label = 'DRAW'
-                            elif result == 1:
-                                result_class = 'lost'
-                                result_label = 'YOU LOST..'
-                            elif result == 2:
-                                result_class = 'won'
-                                result_label = 'YOU WON!!'
-                            end
-                            %>
-                            <span class="{{result_class}}">{{result_label}}</span>
+                        % name = results[result]
+                        % label = {'draw': 'DRAW', 'lost': 'YOU LOST..', 'won': 'YOU WON!!'}[name]
+                        <span class="{{name}}">{{label}}</span>
                         % end
                     </div>
                     <div class="shelf">
                         <div class="box_row">
+                            % for name, color in (('won', 'red'), ('draw', 'black'), ('lost', 'blue')):
                             <div class="button box_row_left" style="background:none;width:40px;">
-                                <span style="color:red;">●</span>{{counter['won']}}
-                                <input type="hidden" name="won" value="{{counter['won']}}">
+                                <span role="img" aria-label="{{name}}" style="color:{{color}};">●</span>{{counter[name]}}
+                                <input type="hidden" name="{{name}}" value="{{counter[name]}}">
                             </div>
-                            <div class="button box_row_left" style="background:none;width:40px;">
-                                <span style="color:black;">●</span>{{counter['draw'] }}
-                                <input type="hidden" name="draw" value="{{counter['draw']}}">
-                            </div>
-                            <div class="button box_row_left" style="background:none;width:40px;">
-                                <span style="color:blue;">●</span>{{counter['lost'] }}
-                                <input type="hidden" name="lost" value="{{counter['lost']}}">
-                            </div>
+                            % end
                         </div>
+                        <a class="reset" href="/">reset</a>
                     </div>
                 </div>
 
                 <div class="inner_footer">
                     <div class="box_row">
-                        <%
-                        tmp = ['','','']
-                        if hand['his'] != -1:
-                            tmp[hand['his']] = 'background-color:orange;'
-                        end
-                        %>
+                        % for i, name in enumerate(hands):
                         <div class="button box_row_left">
-                            <button class="hand" type="submit" name="his" value="0" style="{{tmp[0]}}">
-                                <img src="/static/00_rock.png" alt="01_rock">
+                            <button class="hand{{' chosen' if i == hand['his'] else ''}}" type="submit" name="his" value="{{i}}">
+                                <img src="/static/0{{i}}_{{name}}.png" alt="{{name}}">
                             </button>
                         </div>
-                        <div class="button box_row_left">
-                            <button class="hand" type="submit" name="his" value="1" style="{{tmp[1]}}">
-                                <img src="/static/01_scissors.png" alt="02_scissors">
-                            </button>
-                        </div>
-                        <div class="button box_row_left">
-                            <button class="hand" type="submit" name="his" value="2" style="{{tmp[2]}}">
-                                <img src="/static/02_paper.png" alt="03_paper">
-                            </button>
-                        </div>
+                        % end
                     </div>
                 </div>
 
